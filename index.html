@@ -1,0 +1,3674 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#6C3CE1" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="data:application/json,{}" />
+    <title>NeoGram X — Мессенджер</title>
+    <style>
+        /* ========== RESET & BASE ========== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --primary: #6C3CE1;
+            --primary-dark: #5A2FC9;
+            --primary-light: #8A6DF0;
+            --primary-glow: rgba(108, 60, 225, 0.3);
+            --bg: #0D0A1A;
+            --bg-secondary: #15102A;
+            --bg-card: #1E1838;
+            --bg-input: #2A2345;
+            --text: #F0EEFF;
+            --text-secondary: #A8A0C8;
+            --text-muted: #6B6388;
+            --border: #2E2850;
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+            --radius: 18px;
+            --radius-sm: 12px;
+            --radius-full: 50px;
+            --safe-top: env(safe-area-inset-top, 20px);
+            --safe-bottom: env(safe-area-inset-bottom, 20px);
+            --header-height: 60px;
+            --tab-height: 72px;
+            --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --bounce: 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .light {
+            --bg: #F5F3FF;
+            --bg-secondary: #EDE9FE;
+            --bg-card: #FFFFFF;
+            --bg-input: #E8E4F5;
+            --text: #1A1435;
+            --text-secondary: #5A5080;
+            --text-muted: #9A92B8;
+            --border: #D8D0EE;
+            --shadow: 0 8px 32px rgba(108, 60, 225, 0.15);
+        }
+
+        html,
+        body {
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 16px;
+            line-height: 1.5;
+            user-select: none;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ========== SCROLLBAR ========== */
+        ::-webkit-scrollbar {
+            width: 3px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 10px;
+        }
+
+        /* ========== APP SHELL ========== */
+        #app {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            width: 100%;
+            max-width: 480px;
+            margin: 0 auto;
+            background: var(--bg);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 60px rgba(108, 60, 225, 0.08);
+        }
+
+        /* ========== SCREENS ========== */
+        .screen {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+            width: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            background: var(--bg);
+            z-index: 1;
+            transition: opacity 0.35s ease, transform 0.35s ease;
+            overflow: hidden;
+        }
+        .screen.active {
+            display: flex;
+            z-index: 2;
+        }
+        .screen.slide-in {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        .screen.slide-in.active {
+            transform: translateX(0);
+            opacity: 1;
+        }
+        .screen.slide-out {
+            transform: translateX(-30%);
+            opacity: 0;
+        }
+
+        /* ========== SPLASH ========== */
+        #splash {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            background: radial-gradient(ellipse at 50% 40%, #2A1A5E, #0D0A1A 70%);
+            z-index: 100;
+        }
+        #splash .logo {
+            font-size: 52px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #A78BFA, #6C3CE1, #4F2BB8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -1px;
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+        #splash .sub {
+            color: var(--text-secondary);
+            font-size: 15px;
+            margin-top: 6px;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            opacity: 0.7;
+        }
+        #splash .loader {
+            margin-top: 40px;
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(108, 60, 225, 0.2);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes pulse-glow {
+            0%,
+            100% {
+                filter: drop-shadow(0 0 20px rgba(108, 60, 225, 0.3));
+            }
+            50% {
+                filter: drop-shadow(0 0 40px rgba(108, 60, 225, 0.6));
+            }
+        }
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* ========== AUTH ========== */
+        #auth {
+            padding: 0 24px;
+            justify-content: center;
+            background: var(--bg);
+        }
+        #auth .auth-box {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 32px 24px 28px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        #auth .auth-title {
+            font-size: 28px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 4px;
+        }
+        #auth .auth-title span {
+            background: linear-gradient(135deg, #A78BFA, #6C3CE1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        #auth .auth-sub {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+        #auth .auth-tabs {
+            display: flex;
+            gap: 6px;
+            background: var(--bg-secondary);
+            border-radius: var(--radius-sm);
+            padding: 4px;
+            margin-bottom: 20px;
+        }
+        #auth .auth-tabs button {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 10px;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        #auth .auth-tabs button.active {
+            background: var(--primary);
+            color: #fff;
+            box-shadow: 0 4px 16px rgba(108, 60, 225, 0.3);
+        }
+        #auth .auth-form {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        #auth .auth-form input {
+            padding: 14px 16px;
+            border-radius: var(--radius-sm);
+            border: 2px solid var(--border);
+            background: var(--bg-input);
+            color: var(--text);
+            font-size: 15px;
+            outline: none;
+            transition: var(--transition);
+            width: 100%;
+        }
+        #auth .auth-form input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px var(--primary-glow);
+        }
+        #auth .auth-form input::placeholder {
+            color: var(--text-muted);
+        }
+        #auth .auth-btn {
+            padding: 14px;
+            border: none;
+            border-radius: var(--radius-sm);
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #fff;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: var(--transition);
+            margin-top: 6px;
+            box-shadow: 0 4px 20px rgba(108, 60, 225, 0.3);
+        }
+        #auth .auth-btn:active {
+            transform: scale(0.97);
+        }
+        #auth .auth-error {
+            color: #f87171;
+            font-size: 13px;
+            text-align: center;
+            min-height: 20px;
+            margin-top: 4px;
+        }
+
+        /* ========== MAIN LAYOUT ========== */
+        #main {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+            width: 100%;
+            background: var(--bg);
+        }
+        #main.active {
+            display: flex;
+        }
+
+        /* Header */
+        .main-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 20px;
+            padding-top: calc(12px + var(--safe-top));
+            min-height: var(--header-height);
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+            z-index: 10;
+        }
+        .main-header .brand {
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #A78BFA, #6C3CE1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .main-header .header-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+        .main-header .header-actions button {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 50%;
+            transition: var(--transition);
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .main-header .header-actions button:active {
+            background: var(--bg-input);
+            transform: scale(0.92);
+        }
+        .main-header .header-actions .avatar-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: #fff;
+            font-weight: 600;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border: 2px solid var(--border);
+            cursor: pointer;
+        }
+        .main-header .header-actions .avatar-btn img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .main-header .header-actions .new-chat-btn {
+            font-size: 26px;
+            font-weight: 300;
+        }
+
+        /* Tab Content */
+        .tab-content {
+            flex: 1;
+            overflow: hidden;
+            position: relative;
+        }
+        .tab-pane {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+            width: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            background: var(--bg);
+            overflow: hidden;
+        }
+        .tab-pane.active {
+            display: flex;
+        }
+
+        /* ========== CHATS LIST ========== */
+        .chats-header {
+            padding: 12px 20px 8px;
+            flex-shrink: 0;
+        }
+        .chats-header .search-bar {
+            display: flex;
+            align-items: center;
+            background: var(--bg-input);
+            border-radius: var(--radius-full);
+            padding: 0 16px;
+            border: 2px solid var(--border);
+            transition: var(--transition);
+        }
+        .chats-header .search-bar:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px var(--primary-glow);
+        }
+        .chats-header .search-bar input {
+            flex: 1;
+            padding: 12px 10px;
+            border: none;
+            background: transparent;
+            color: var(--text);
+            font-size: 15px;
+            outline: none;
+        }
+        .chats-header .search-bar input::placeholder {
+            color: var(--text-muted);
+        }
+        .chats-header .search-bar .search-icon {
+            color: var(--text-muted);
+            font-size: 18px;
+        }
+
+        .chats-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 16px 80px;
+            -webkit-overflow-scrolling: touch;
+        }
+        .chat-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 14px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+            background: var(--bg-card);
+            margin-bottom: 6px;
+            border: 1px solid transparent;
+        }
+        .chat-item:active {
+            transform: scale(0.98);
+            background: var(--bg-input);
+        }
+        .chat-item .avatar {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 18px;
+            color: #fff;
+            position: relative;
+            overflow: hidden;
+        }
+        .chat-item .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .chat-item .avatar .online-dot {
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 2px solid var(--bg-card);
+            background: #4ade80;
+        }
+        .chat-item .avatar .channel-icon {
+            position: absolute;
+            bottom: -2px;
+            right: -2px;
+            font-size: 16px;
+            background: var(--bg-card);
+            border-radius: 50%;
+            padding: 2px;
+        }
+        .chat-item .info {
+            flex: 1;
+            min-width: 0;
+        }
+        .chat-item .info .name {
+            font-weight: 600;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .chat-item .info .name .badge {
+            font-size: 10px;
+            background: var(--primary);
+            color: #fff;
+            padding: 1px 8px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+        .chat-item .info .last-msg {
+            font-size: 14px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 200px;
+        }
+        .chat-item .meta {
+            text-align: right;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 4px;
+        }
+        .chat-item .meta .time {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        .chat-item .meta .unread {
+            background: var(--primary);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 12px;
+            display: inline-block;
+            min-width: 20px;
+            text-align: center;
+        }
+        .chat-item .meta .call-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 18px;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 50%;
+            transition: var(--transition);
+        }
+        .chat-item .meta .call-btn:active {
+            transform: scale(0.8);
+            color: var(--primary);
+        }
+
+        /* Search result items (users/channels not in chats) */
+        .search-result-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 14px;
+            border-radius: var(--radius-sm);
+            background: var(--bg-card);
+            margin-bottom: 6px;
+            border: 1px dashed var(--border);
+        }
+        .search-result-item .avatar {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 18px;
+            color: #fff;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+        .search-result-item .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .search-result-item .info {
+            flex: 1;
+            min-width: 0;
+        }
+        .search-result-item .info .name {
+            font-weight: 600;
+            font-size: 16px;
+        }
+        .search-result-item .info .sub {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        .search-result-item .actions {
+            display: flex;
+            gap: 8px;
+        }
+        .search-result-item .actions button {
+            padding: 6px 14px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            transition: var(--transition);
+            background: var(--primary);
+            color: #fff;
+        }
+        .search-result-item .actions button:active {
+            transform: scale(0.92);
+        }
+        .search-result-item .actions .call-btn-small {
+            background: var(--bg-input);
+            color: var(--text);
+            padding: 6px 10px;
+            font-size: 16px;
+        }
+
+        /* ========== CHAT VIEW ========== */
+        #chat-view {
+            z-index: 20;
+            background: var(--bg);
+        }
+        #chat-view .chat-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 16px;
+            padding-top: calc(10px + var(--safe-top));
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+            min-height: var(--header-height);
+        }
+        #chat-view .chat-header .back {
+            background: none;
+            border: none;
+            color: var(--text);
+            font-size: 24px;
+            cursor: pointer;
+            padding: 4px 8px;
+        }
+        #chat-view .chat-header .chat-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-weight: 600;
+            font-size: 16px;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+        #chat-view .chat-header .chat-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        #chat-view .chat-header .chat-info {
+            flex: 1;
+            min-width: 0;
+        }
+        #chat-view .chat-header .chat-info .cname {
+            font-weight: 600;
+            font-size: 16px;
+        }
+        #chat-view .chat-header .chat-info .cstatus {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        #chat-view .chat-header .chat-actions {
+            display: flex;
+            gap: 6px;
+        }
+        #chat-view .chat-header .chat-actions button {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 50%;
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #chat-view .chat-header .chat-actions button:active {
+            background: var(--bg-input);
+        }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 16px 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            -webkit-overflow-scrolling: touch;
+        }
+        .message {
+            max-width: 82%;
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            font-size: 15px;
+            line-height: 1.5;
+            word-wrap: break-word;
+            position: relative;
+            animation: msg-in 0.25s ease;
+        }
+        .message.out {
+            align-self: flex-end;
+            background: var(--primary);
+            color: #fff;
+            border-bottom-right-radius: 4px;
+        }
+        .message.in {
+            align-self: flex-start;
+            background: var(--bg-card);
+            color: var(--text);
+            border-bottom-left-radius: 4px;
+            border: 1px solid var(--border);
+        }
+        .message .msg-time {
+            font-size: 10px;
+            opacity: 0.6;
+            margin-top: 4px;
+            display: block;
+            text-align: right;
+        }
+        .message .msg-reactions {
+            display: flex;
+            gap: 4px;
+            margin-top: 6px;
+            flex-wrap: wrap;
+        }
+        .message .msg-reactions span {
+            background: var(--bg-input);
+            padding: 1px 8px;
+            border-radius: 12px;
+            font-size: 13px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            border: 1px solid var(--border);
+        }
+        @keyframes msg-in {
+            from {
+                opacity: 0;
+                transform: translateY(12px) scale(0.96);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .typing-indicator {
+            align-self: flex-start;
+            padding: 8px 14px;
+            background: var(--bg-card);
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            color: var(--text-secondary);
+            display: none;
+            border: 1px solid var(--border);
+            animation: msg-in 0.3s ease;
+        }
+        .typing-indicator .dots {
+            display: inline-block;
+            animation: dot-bounce 1.2s infinite;
+        }
+        @keyframes dot-bounce {
+            0%,
+            80%,
+            100% {
+                transform: scale(0.6);
+                opacity: 0.4;
+            }
+            40% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .chat-input-bar {
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+            padding: 10px 16px;
+            padding-bottom: calc(10px + var(--safe-bottom));
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+        .chat-input-bar .input-wrap {
+            flex: 1;
+            display: flex;
+            align-items: flex-end;
+            background: var(--bg-input);
+            border-radius: var(--radius-full);
+            padding: 4px 16px;
+            border: 2px solid var(--border);
+            transition: var(--transition);
+        }
+        .chat-input-bar .input-wrap:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px var(--primary-glow);
+        }
+        .chat-input-bar .input-wrap textarea {
+            flex: 1;
+            padding: 10px 0;
+            border: none;
+            background: transparent;
+            color: var(--text);
+            font-size: 15px;
+            resize: none;
+            outline: none;
+            max-height: 100px;
+            min-height: 40px;
+            font-family: inherit;
+            line-height: 1.4;
+        }
+        .chat-input-bar .input-wrap textarea::placeholder {
+            color: var(--text-muted);
+        }
+        .chat-input-bar .input-wrap .attach-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 22px;
+            cursor: pointer;
+            padding: 6px 4px 6px 8px;
+        }
+        .chat-input-bar .send-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #fff;
+            font-size: 20px;
+            cursor: pointer;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 16px rgba(108, 60, 225, 0.3);
+            transition: var(--transition);
+        }
+        .chat-input-bar .send-btn:active {
+            transform: scale(0.92);
+        }
+        .chat-input-bar .send-btn:disabled {
+            opacity: 0.4;
+            transform: scale(0.95);
+        }
+
+        /* ========== CALL UI ========== */
+        #call-ui {
+            z-index: 50;
+            background: radial-gradient(ellipse at 50% 40%, #1A1040, #0D0A1A 80%);
+            justify-content: center;
+            align-items: center;
+            padding: 40px 24px;
+        }
+        #call-ui .call-avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            font-weight: 700;
+            color: #fff;
+            background: var(--primary);
+            margin-bottom: 16px;
+            box-shadow: 0 0 60px rgba(108, 60, 225, 0.3);
+            overflow: hidden;
+        }
+        #call-ui .call-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        #call-ui .call-name {
+            font-size: 26px;
+            font-weight: 700;
+        }
+        #call-ui .call-status {
+            color: var(--text-secondary);
+            font-size: 16px;
+            margin-top: 4px;
+        }
+        #call-ui .call-timer {
+            font-size: 20px;
+            color: var(--text-secondary);
+            margin-top: 8px;
+            font-variant-numeric: tabular-nums;
+        }
+        #call-ui .call-actions {
+            display: flex;
+            gap: 24px;
+            margin-top: 40px;
+        }
+        #call-ui .call-actions button {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-card);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+        #call-ui .call-actions button:active {
+            transform: scale(0.92);
+        }
+        #call-ui .call-actions .call-end {
+            background: #ef4444;
+            color: #fff;
+            border: none;
+            box-shadow: 0 4px 20px rgba(239, 68, 68, 0.4);
+        }
+        #call-ui .call-actions .call-mute.active {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        /* ========== CONTACTS ========== */
+        .contacts-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 16px 80px;
+            -webkit-overflow-scrolling: touch;
+        }
+        .contact-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: var(--transition);
+            background: var(--bg-card);
+            margin-bottom: 4px;
+        }
+        .contact-item:active {
+            transform: scale(0.98);
+            background: var(--bg-input);
+        }
+        .contact-item .avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-weight: 600;
+            font-size: 16px;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+        .contact-item .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .contact-item .info {
+            flex: 1;
+        }
+        .contact-item .info .name {
+            font-weight: 600;
+            font-size: 15px;
+        }
+        .contact-item .info .status {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        .contact-item .actions {
+            display: flex;
+            gap: 8px;
+        }
+        .contact-item .actions button {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: var(--radius-sm);
+            transition: var(--transition);
+            color: var(--text-secondary);
+        }
+        .contact-item .actions button:active {
+            transform: scale(0.85);
+            background: var(--bg-input);
+        }
+        .contact-item .actions .chat-btn {
+            color: var(--primary);
+        }
+        .contact-item .actions .call-btn-contact {
+            color: var(--text-secondary);
+        }
+
+        /* ========== SETTINGS ========== */
+        .settings-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 16px 80px;
+            -webkit-overflow-scrolling: touch;
+        }
+        .settings-group {
+            margin-bottom: 20px;
+        }
+        .settings-group .group-title {
+            font-size: 13px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 0 4px 8px;
+            font-weight: 600;
+        }
+        .settings-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px;
+            background: var(--bg-card);
+            border-radius: var(--radius-sm);
+            margin-bottom: 2px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .settings-item:active {
+            transform: scale(0.98);
+        }
+        .settings-item .left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .settings-item .left .icon {
+            font-size: 20px;
+            width: 32px;
+            text-align: center;
+        }
+        .settings-item .left .label {
+            font-size: 15px;
+        }
+        .settings-item .right {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+        .settings-item .toggle {
+            width: 44px;
+            height: 26px;
+            border-radius: 13px;
+            background: var(--bg-input);
+            border: 2px solid var(--border);
+            cursor: pointer;
+            position: relative;
+            transition: var(--transition);
+        }
+        .settings-item .toggle.on {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+        .settings-item .toggle .thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #fff;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            transition: var(--transition);
+        }
+        .settings-item .toggle.on .thumb {
+            left: 20px;
+        }
+
+        /* ========== ADMIN ========== */
+        .admin-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            padding: 12px 16px;
+        }
+        .admin-stat-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-sm);
+            padding: 16px;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+        .admin-stat-card .num {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        .admin-stat-card .label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+        .admin-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 16px 80px;
+            -webkit-overflow-scrolling: touch;
+        }
+        .admin-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 14px;
+            background: var(--bg-card);
+            border-radius: var(--radius-sm);
+            margin-bottom: 4px;
+            border: 1px solid var(--border);
+        }
+        .admin-item .info .name {
+            font-weight: 600;
+            font-size: 15px;
+        }
+        .admin-item .info .sub {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        .admin-item .actions {
+            display: flex;
+            gap: 8px;
+        }
+        .admin-item .actions button {
+            padding: 4px 12px;
+            border-radius: var(--radius-sm);
+            border: none;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .admin-item .actions .ban {
+            background: #ef4444;
+            color: #fff;
+        }
+        .admin-item .actions .warn {
+            background: #f59e0b;
+            color: #fff;
+        }
+
+        /* ========== PROFILE EDIT ========== */
+        .profile-edit {
+            padding: 16px 20px;
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .profile-edit .avatar-upload {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        .profile-edit .avatar-upload .big-avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            font-weight: 700;
+            color: #fff;
+            cursor: pointer;
+            overflow: hidden;
+            border: 3px solid var(--border);
+            transition: var(--transition);
+        }
+        .profile-edit .avatar-upload .big-avatar:active {
+            transform: scale(0.95);
+        }
+        .profile-edit .avatar-upload .big-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .profile-edit .avatar-upload .hint {
+            margin-top: 8px;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+        .profile-edit .field {
+            margin-bottom: 16px;
+        }
+        .profile-edit .field label {
+            display: block;
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+            font-weight: 600;
+        }
+        .profile-edit .field input,
+        .profile-edit .field textarea {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: var(--radius-sm);
+            border: 2px solid var(--border);
+            background: var(--bg-input);
+            color: var(--text);
+            font-size: 15px;
+            outline: none;
+            transition: var(--transition);
+            font-family: inherit;
+        }
+        .profile-edit .field input:focus,
+        .profile-edit .field textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px var(--primary-glow);
+        }
+        .profile-edit .field textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+        .profile-edit .save-btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: var(--radius-sm);
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #fff;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: 0 4px 20px rgba(108, 60, 225, 0.3);
+            margin-top: 8px;
+        }
+        .profile-edit .save-btn:active {
+            transform: scale(0.97);
+        }
+
+        /* ========== BOTTOM TABS ========== */
+        .bottom-tabs {
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+            padding: 6px 8px;
+            padding-bottom: calc(6px + var(--safe-bottom));
+            flex-shrink: 0;
+            min-height: var(--tab-height);
+        }
+        .bottom-tabs .tab-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            cursor: pointer;
+            padding: 4px 12px;
+            transition: var(--transition);
+            position: relative;
+            font-weight: 500;
+            min-width: 56px;
+        }
+        .bottom-tabs .tab-btn .icon {
+            font-size: 24px;
+            transition: var(--transition);
+        }
+        .bottom-tabs .tab-btn .label {
+            font-size: 10px;
+        }
+        .bottom-tabs .tab-btn.active {
+            color: var(--primary);
+        }
+        .bottom-tabs .tab-btn.active .icon {
+            transform: translateY(-2px);
+        }
+        .bottom-tabs .tab-btn .badge-dot {
+            position: absolute;
+            top: 2px;
+            right: 4px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ef4444;
+        }
+
+        /* ========== TOAST ========== */
+        #toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%) translateY(80px);
+            background: var(--bg-card);
+            color: var(--text);
+            padding: 12px 24px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            font-size: 14px;
+            font-weight: 500;
+            z-index: 200;
+            opacity: 0;
+            transition: all 0.4s ease;
+            pointer-events: none;
+            max-width: 90%;
+            text-align: center;
+        }
+        #toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* ========== MODAL ========== */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(6px);
+            padding: 20px;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+        .modal-box {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            max-width: 400px;
+            width: 100%;
+            padding: 24px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-box .modal-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+        .modal-box .modal-field {
+            margin-bottom: 14px;
+        }
+        .modal-box .modal-field label {
+            display: block;
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+            font-weight: 600;
+        }
+        .modal-box .modal-field input,
+        .modal-box .modal-field select,
+        .modal-box .modal-field textarea {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: var(--radius-sm);
+            border: 2px solid var(--border);
+            background: var(--bg-input);
+            color: var(--text);
+            font-size: 15px;
+            outline: none;
+            transition: var(--transition);
+            font-family: inherit;
+        }
+        .modal-box .modal-field input:focus,
+        .modal-box .modal-field select:focus,
+        .modal-box .modal-field textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px var(--primary-glow);
+        }
+        .modal-box .modal-field textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+        .modal-box .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+        }
+        .modal-box .modal-actions button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            font-size: 15px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .modal-box .modal-actions .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #fff;
+            box-shadow: 0 4px 16px rgba(108, 60, 225, 0.3);
+        }
+        .modal-box .modal-actions .btn-secondary {
+            background: var(--bg-input);
+            color: var(--text);
+        }
+        .modal-box .modal-actions button:active {
+            transform: scale(0.97);
+        }
+        .modal-box .contact-select-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 8px 0;
+        }
+        .modal-box .contact-select-list .pill {
+            background: var(--bg-input);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .modal-box .contact-select-list .pill.selected {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+        .modal-box .contact-select-list .pill:active {
+            transform: scale(0.95);
+        }
+
+        /* ========== CHAT CONTEXT MENU (for chat list) ========== */
+        .chat-context {
+            position: absolute;
+            background: var(--bg-card);
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            padding: 6px 0;
+            z-index: 30;
+            min-width: 180px;
+            display: none;
+        }
+        .chat-context button {
+            display: block;
+            width: 100%;
+            padding: 10px 18px;
+            border: none;
+            background: none;
+            color: var(--text);
+            font-size: 14px;
+            text-align: left;
+            cursor: pointer;
+            transition: var(--transition);
+            font-family: inherit;
+        }
+        .chat-context button:active {
+            background: var(--bg-input);
+        }
+        .chat-context button.danger {
+            color: #f87171;
+        }
+
+        /* ========== RESPONSIVE ========== */
+        @media (min-width: 481px) {
+            #app {
+                border-radius: 24px;
+                margin-top: 20px;
+                margin-bottom: 20px;
+                max-height: 900px;
+            }
+            body {
+                background: #0a0818;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+        }
+        @media (max-width: 380px) {
+            .chat-item .info .last-msg {
+                max-width: 120px;
+            }
+            .message {
+                max-width: 88%;
+                font-size: 14px;
+            }
+        }
+
+        /* ========== UTILITY ========== */
+        .hidden {
+            display: none !important;
+        }
+        .flex-center {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .gap-8 {
+            gap: 8px;
+        }
+        .text-center {
+            text-align: center;
+        }
+        .w-full {
+            width: 100%;
+        }
+        .mt-8 {
+            margin-top: 8px;
+        }
+        .mb-8 {
+            margin-bottom: 8px;
+        }
+        .p-8 {
+            padding: 8px;
+        }
+
+        /* ========== EMOJI PICKER (simplified) ========== */
+        .emoji-row {
+            display: flex;
+            gap: 6px;
+            padding: 4px 0;
+            flex-wrap: wrap;
+        }
+        .emoji-row span {
+            font-size: 28px;
+            cursor: pointer;
+            padding: 2px;
+            transition: var(--transition);
+            border-radius: 8px;
+        }
+        .emoji-row span:active {
+            transform: scale(1.2);
+            background: var(--bg-input);
+        }
+
+        /* Message context menu */
+        .msg-context {
+            position: absolute;
+            background: var(--bg-card);
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            padding: 6px 0;
+            z-index: 30;
+            min-width: 160px;
+            display: none;
+        }
+        .msg-context button {
+            display: block;
+            width: 100%;
+            padding: 10px 18px;
+            border: none;
+            background: none;
+            color: var(--text);
+            font-size: 14px;
+            text-align: left;
+            cursor: pointer;
+            transition: var(--transition);
+            font-family: inherit;
+        }
+        .msg-context button:active {
+            background: var(--bg-input);
+        }
+        .msg-context button.danger {
+            color: #f87171;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ========== TOAST ========== -->
+    <div id="toast"></div>
+
+    <!-- ========== APP ========== -->
+    <div id="app">
+
+        <!-- ===== SPLASH ===== -->
+        <div id="splash" class="screen active">
+            <div class="logo">✦ NeoGram X</div>
+            <div class="sub">Новое поколение общения</div>
+            <div class="loader"></div>
+        </div>
+
+        <!-- ===== AUTH ===== -->
+        <div id="auth" class="screen">
+            <div class="auth-box">
+                <div class="auth-title">Добро пожаловать в <span>NeoGram X</span></div>
+                <div class="auth-sub">Войдите или создайте аккаунт</div>
+
+                <div class="auth-tabs">
+                    <button class="active" data-tab="login">Вход</button>
+                    <button data-tab="register">Регистрация</button>
+                </div>
+
+                <div class="auth-form" id="auth-form">
+                    <input type="text" id="auth-identifier" placeholder="Телефон, email или логин" />
+                    <input type="password" id="auth-password" placeholder="Пароль" />
+                    <input type="password" id="auth-password2" placeholder="Повторите пароль" style="display:none;" />
+                    <button class="auth-btn" id="auth-submit">Войти</button>
+                    <div class="auth-error" id="auth-error"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== MAIN ===== -->
+        <div id="main">
+
+            <!-- Header -->
+            <div class="main-header">
+                <div class="brand">✦ NeoGram X</div>
+                <div class="header-actions">
+                    <button class="new-chat-btn" id="new-chat-btn" title="Новый чат">＋</button>
+                    <button id="theme-toggle" title="Тема">🌓</button>
+                    <button id="admin-toggle" title="Админ панель" style="display:none;">⚙️</button>
+                    <button class="avatar-btn" id="profile-avatar-btn">U</button>
+                </div>
+            </div>
+
+            <!-- Tab Content -->
+            <div class="tab-content">
+
+                <!-- Chats -->
+                <div class="tab-pane active" id="tab-chats">
+                    <div class="chats-header">
+                        <div class="search-bar">
+                            <span class="search-icon">🔍</span>
+                            <input type="text" id="chat-search" placeholder="Поиск чатов, пользователей, каналов..." />
+                        </div>
+                    </div>
+                    <div class="chats-list" id="chats-list">
+                        <!-- Dynamic -->
+                    </div>
+                </div>
+
+                <!-- Contacts -->
+                <div class="tab-pane" id="tab-contacts">
+                    <div class="chats-header">
+                        <div class="search-bar">
+                            <span class="search-icon">🔍</span>
+                            <input type="text" id="contact-search" placeholder="Поиск контактов..." />
+                        </div>
+                    </div>
+                    <div class="contacts-list" id="contacts-list">
+                        <!-- Dynamic -->
+                    </div>
+                </div>
+
+                <!-- Calls -->
+                <div class="tab-pane" id="tab-calls">
+                    <div style="padding:20px;text-align:center;color:var(--text-secondary);">
+                        <div style="font-size:48px;margin-bottom:12px;">📞</div>
+                        <div style="font-size:18px;font-weight:600;color:var(--text);">История звонков</div>
+                        <div style="font-size:14px;margin-top:4px;">Здесь будут ваши звонки</div>
+                        <div style="margin-top:20px;display:flex;gap:12px;justify-content:center;">
+                            <button class="auth-btn" style="padding:12px 28px;font-size:14px;" id="call-test-btn">📹 Тестовый звонок</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings -->
+                <div class="tab-pane" id="tab-settings">
+                    <div class="settings-list" id="settings-list">
+                        <!-- Dynamic -->
+                    </div>
+                </div>
+
+                <!-- Admin -->
+                <div class="tab-pane" id="tab-admin">
+                    <div style="padding:12px 16px 4px;display:flex;justify-content:space-between;align-items:center;">
+                        <span style="font-size:18px;font-weight:700;">🛡️ Админ панель</span>
+                        <button id="admin-close" style="background:none;border:none;color:var(--text-muted);font-size:20px;cursor:pointer;">✕</button>
+                    </div>
+                    <div class="admin-stats" id="admin-stats">
+                        <div class="admin-stat-card"><div class="num" id="stat-users">0</div><div class="label">Пользователи</div></div>
+                        <div class="admin-stat-card"><div class="num" id="stat-chats">0</div><div class="label">Чаты</div></div>
+                        <div class="admin-stat-card"><div class="num" id="stat-msgs">0</div><div class="label">Сообщений</div></div>
+                        <div class="admin-stat-card"><div class="num" id="stat-reports">0</div><div class="label">Жалобы</div></div>
+                    </div>
+                    <div class="admin-list" id="admin-list">
+                        <!-- Dynamic -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Tabs -->
+            <div class="bottom-tabs">
+                <button class="tab-btn active" data-tab="chats"><span class="icon">💬</span><span class="label">Чаты</span></button>
+                <button class="tab-btn" data-tab="contacts"><span class="icon">👤</span><span class="label">Контакты</span></button>
+                <button class="tab-btn" data-tab="calls"><span class="icon">📞</span><span class="label">Звонки</span></button>
+                <button class="tab-btn" data-tab="settings"><span class="icon">⚡</span><span class="label">Настройки</span></button>
+            </div>
+        </div>
+
+        <!-- ===== CHAT VIEW ===== -->
+        <div id="chat-view" class="screen">
+            <div class="chat-header">
+                <button class="back" id="chat-back">‹</button>
+                <div class="chat-avatar" id="chat-view-avatar">U</div>
+                <div class="chat-info">
+                    <div class="cname" id="chat-view-name">Чат</div>
+                    <div class="cstatus" id="chat-view-status">онлайн</div>
+                </div>
+                <div class="chat-actions">
+                    <button id="chat-call-btn" title="Звонок">📞</button>
+                    <button id="chat-info-btn" title="Инфо">ℹ️</button>
+                </div>
+            </div>
+            <div class="messages-container" id="messages-container">
+                <!-- Dynamic -->
+                <div class="typing-indicator" id="typing-indicator">✍️ <span class="dots">...</span></div>
+            </div>
+            <div class="chat-input-bar">
+                <div class="input-wrap">
+                    <button class="attach-btn" id="attach-btn">📎</button>
+                    <textarea id="msg-input" rows="1" placeholder="Сообщение..." style="min-height:40px;"></textarea>
+                    <div style="display:flex;gap:4px;align-items:center;">
+                        <button style="background:none;border:none;color:var(--text-muted);font-size:20px;cursor:pointer;" id="emoji-btn">😊</button>
+                    </div>
+                </div>
+                <button class="send-btn" id="send-btn">➤</button>
+            </div>
+            <div style="padding:0 16px 8px;display:none;" id="emoji-panel">
+                <div class="emoji-row">
+                    <span>👍</span><span>❤️</span><span>🔥</span><span>😂</span><span>😮</span><span>😢</span><span>😡</span>
+                    <span>👏</span><span>💯</span><span>🤝</span><span>✨</span><span>🎉</span><span>💪</span><span>👀</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== CALL UI ===== -->
+        <div id="call-ui" class="screen">
+            <div class="call-avatar" id="call-avatar">U</div>
+            <div class="call-name" id="call-name">Контакт</div>
+            <div class="call-status" id="call-status">Соединение...</div>
+            <div class="call-timer" id="call-timer">00:00</div>
+            <div class="call-actions">
+                <button id="call-mute-btn" title="Микрофон">🎤</button>
+                <button id="call-end-btn" class="call-end" title="Завершить">📴</button>
+                <button id="call-video-btn" title="Видео">📹</button>
+            </div>
+        </div>
+
+        <!-- ===== PROFILE EDIT ===== -->
+        <div id="profile-edit" class="screen">
+            <div class="chat-header">
+                <button class="back" id="profile-back">‹</button>
+                <div style="flex:1;font-weight:600;font-size:18px;">Редактировать профиль</div>
+                <button style="background:none;border:none;color:var(--text-muted);font-size:20px;cursor:pointer;" id="profile-save-top">💾</button>
+            </div>
+            <div class="profile-edit">
+                <div class="avatar-upload">
+                    <div class="big-avatar" id="profile-avatar-preview">U</div>
+                    <div class="hint">Нажмите на аватар для загрузки</div>
+                    <input type="file" id="avatar-file-input" accept="image/*" style="display:none;" />
+                </div>
+                <div class="field">
+                    <label>Имя пользователя</label>
+                    <input type="text" id="profile-username" placeholder="Ваше имя" />
+                </div>
+                <div class="field">
+                    <label>Уникальный ID</label>
+                    <input type="text" id="profile-id" disabled style="opacity:0.6;" />
+                </div>
+                <div class="field">
+                    <label>О себе</label>
+                    <textarea id="profile-bio" placeholder="Расскажите о себе..." rows="3"></textarea>
+                </div>
+                <div class="field">
+                    <label>Email</label>
+                    <input type="email" id="profile-email" placeholder="email@example.com" />
+                </div>
+                <button class="save-btn" id="profile-save-btn">💾 Сохранить</button>
+            </div>
+        </div>
+
+        <!-- ===== MESSAGE CONTEXT ===== -->
+        <div class="msg-context" id="msg-context">
+            <button data-action="react">😊 Реакция</button>
+            <button data-action="edit">✏️ Редактировать</button>
+            <button data-action="delete-self">🗑️ Удалить у себя</button>
+            <button data-action="delete-all" class="danger">🔥 Удалить у всех</button>
+        </div>
+
+        <!-- ===== CHAT CONTEXT (for chat list) ===== -->
+        <div class="chat-context" id="chat-context">
+            <button data-action="call">📞 Позвонить</button>
+            <button data-action="delete" class="danger">🗑️ Удалить чат</button>
+            <button data-action="info">ℹ️ Информация</button>
+        </div>
+
+        <!-- ===== MODAL (New Chat) ===== -->
+        <div class="modal-overlay" id="modal-new-chat">
+            <div class="modal-box">
+                <div class="modal-title">✨ Создать новый чат</div>
+                <div class="modal-field">
+                    <label>Тип</label>
+                    <select id="modal-chat-type">
+                        <option value="group">Группа</option>
+                        <option value="channel">Канал</option>
+                    </select>
+                </div>
+                <div class="modal-field">
+                    <label>Название</label>
+                    <input type="text" id="modal-chat-name" placeholder="Введите название" />
+                </div>
+                <div class="modal-field" id="modal-channel-desc-field" style="display:none;">
+                    <label>Описание канала</label>
+                    <textarea id="modal-channel-desc" placeholder="Описание канала"></textarea>
+                </div>
+                <div class="modal-field" id="modal-participants-field">
+                    <label>Участники (выберите из контактов)</label>
+                    <div class="contact-select-list" id="modal-contact-select"></div>
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-secondary" id="modal-cancel">Отмена</button>
+                    <button class="btn-primary" id="modal-create">Создать</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ========================================================================
+        //  NeoGram X — Full Messenger App
+        //  All data stored in localStorage
+        // ========================================================================
+
+        // ========== STATE ==========
+        const STATE = {
+            currentUser: null,
+            currentChat: null,
+            currentTab: 'chats',
+            theme: 'dark',
+            isCallActive: false,
+            callTimer: null,
+            callSeconds: 0,
+            selectedMsgId: null,
+            editingMsgId: null,
+        };
+
+        // ========== DOM REFS ==========
+        const $ = (s) => document.querySelector(s);
+        const $$ = (s) => document.querySelectorAll(s);
+
+        const app = $('#app');
+        const splash = $('#splash');
+        const auth = $('#auth');
+        const main = $('#main');
+        const chatView = $('#chat-view');
+        const callUI = $('#call-ui');
+        const profileEdit = $('#profile-edit');
+        const toast = $('#toast');
+        const modal = $('#modal-new-chat');
+
+        // ========== DATA LAYER ==========
+        function getDB() {
+            try {
+                const raw = localStorage.getItem('neogram_db');
+                if (raw) return JSON.parse(raw);
+            } catch (e) { /* ignore */ }
+            return { users: [], chats: [], messages: {}, contacts: [], reports: [] };
+        }
+
+        function saveDB(db) {
+            localStorage.setItem('neogram_db', JSON.stringify(db));
+        }
+
+        function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+        function getChatMessages(chatId) {
+            const db = getDB();
+            return db.messages[chatId] || [];
+        }
+
+        function setChatMessages(chatId, msgs) {
+            const db = getDB();
+            db.messages[chatId] = msgs;
+            saveDB(db);
+        }
+
+        function addMessage(chatId, msg) {
+            const db = getDB();
+            if (!db.messages[chatId]) db.messages[chatId] = [];
+            db.messages[chatId].push(msg);
+            saveDB(db);
+            const chat = db.chats.find(c => c.id === chatId);
+            if (chat) {
+                chat.lastMsg = msg.text || 'Медиа';
+                chat.lastTime = msg.time;
+                saveDB(db);
+            }
+            return msg;
+        }
+
+        function findUser(id) {
+            const db = getDB();
+            return db.users.find(u => u.id === id);
+        }
+
+        function findUserByIdentifier(identifier) {
+            const db = getDB();
+            return db.users.find(u =>
+                u.username === identifier ||
+                u.email === identifier ||
+                u.phone === identifier
+            );
+        }
+
+        function getChatPartner(chatId) {
+            const db = getDB();
+            const chat = db.chats.find(c => c.id === chatId);
+            if (!chat || !STATE.currentUser) return null;
+            if (chat.type === 'personal') {
+                const partnerId = chat.participants.find(p => p !== STATE.currentUser.id);
+                return findUser(partnerId) || null;
+            }
+            return null;
+        }
+
+        function getChatName(chatId) {
+            const db = getDB();
+            const chat = db.chats.find(c => c.id === chatId);
+            if (!chat) return 'Чат';
+            if (chat.type === 'personal') {
+                const partner = getChatPartner(chatId);
+                return partner ? partner.username : 'Удалённый пользователь';
+            }
+            return chat.name || (chat.type === 'channel' ? '📢 Канал' : '👥 Группа');
+        }
+
+        function getChatAvatar(chatId) {
+            const db = getDB();
+            const chat = db.chats.find(c => c.id === chatId);
+            if (!chat) return 'U';
+            if (chat.type === 'personal') {
+                const partner = getChatPartner(chatId);
+                return partner ? (partner.avatar || partner.username.charAt(0).toUpperCase()) : 'U';
+            }
+            if (chat.type === 'channel') return '📢';
+            return chat.avatar || '👥';
+        }
+
+        function getChatColor(chatId) {
+            const db = getDB();
+            const chat = db.chats.find(c => c.id === chatId);
+            if (!chat) return '#6C3CE1';
+            if (chat.type === 'personal') {
+                const partner = getChatPartner(chatId);
+                return partner ? (partner.color || '#6C3CE1') : '#6C3CE1';
+            }
+            return chat.color || '#6C3CE1';
+        }
+
+        function getDefaultAvatar(name) {
+            const colors = ['#6C3CE1', '#E14C3C', '#3C9CE1', '#3CE1A8', '#E1C83C', '#E17C3C', '#A83CE1', '#3CE1E1'];
+            const idx = name ? name.length % colors.length : 0;
+            return colors[idx];
+        }
+
+        function isUserInChat(chatId, userId) {
+            const db = getDB();
+            const chat = db.chats.find(c => c.id === chatId);
+            if (!chat) return false;
+            return chat.participants.includes(userId);
+        }
+
+        function isChatAdmin(chatId, userId) {
+            const db = getDB();
+            const chat = db.chats.find(c => c.id === chatId);
+            if (!chat) return false;
+            return chat.creatorId === userId;
+        }
+
+        // ========== BOT INIT ==========
+        function initBot() {
+            const db = getDB();
+            let bot = db.users.find(u => u.id === 'neogram_bot');
+            if (!bot) {
+                bot = {
+                    id: 'neogram_bot',
+                    username: 'NeoGram Bot',
+                    email: 'bot@neogram.com',
+                    phone: '',
+                    password: 'botpass',
+                    avatar: null,
+                    bio: 'Я — искусственный интеллект NeoGram X 🤖',
+                    color: '#3CE1A8',
+                    createdAt: new Date().toISOString(),
+                    isAdmin: false,
+                    online: true,
+                    isBot: true,
+                };
+                db.users.push(bot);
+                saveDB(db);
+                db.users.forEach(u => {
+                    if (u.id !== 'neogram_bot') {
+                        const existing = db.chats.find(c =>
+                            c.type === 'personal' &&
+                            c.participants.includes(u.id) &&
+                            c.participants.includes('neogram_bot')
+                        );
+                        if (!existing) {
+                            const chat = {
+                                id: genId(),
+                                type: 'personal',
+                                participants: [u.id, 'neogram_bot'],
+                                name: null,
+                                avatar: null,
+                                color: null,
+                                lastMsg: 'Привет! Я бот NeoGram X 🤖',
+                                lastTime: Date.now(),
+                                unread: 0,
+                                createdAt: Date.now(),
+                                creatorId: 'neogram_bot',
+                            };
+                            db.chats.push(chat);
+                            if (!db.messages[chat.id]) db.messages[chat.id] = [];
+                            db.messages[chat.id].push({
+                                id: genId(),
+                                senderId: 'neogram_bot',
+                                text: 'Привет! Я бот NeoGram X 🤖 Задай мне вопрос или просто поболтай!',
+                                time: Date.now(),
+                                reactions: [],
+                                edited: false,
+                            });
+                        }
+                    }
+                });
+                saveDB(db);
+            }
+            return bot;
+        }
+
+        // ========== BOT REPLY LOGIC ==========
+        function getBotReply(chatId, messageText, history) {
+            const lower = messageText.toLowerCase();
+            let reply = '';
+
+            if (lower.includes('привет') || lower.includes('здравствуй') || lower.includes('хай')) {
+                reply = 'Привет! Как дела? 😊';
+            } else if (lower.includes('как дела') || lower.includes('как ты')) {
+                reply = 'У меня всё отлично! А у тебя? 😄';
+            } else if (lower.includes('что делаешь') || lower.includes('чем занят')) {
+                reply = 'Общаюсь с тобой и помогаю другим пользователям NeoGram X! 🤖';
+            } else if (lower.includes('погода') || lower.includes('дождь') || lower.includes('солнце')) {
+                reply = 'Погода отличная! Но я живу в облаке ☁️';
+            } else if (lower.includes('спасибо') || lower.includes('благодарю')) {
+                reply = 'Всегда пожалуйста! Рад помочь 😉';
+            } else if (lower.includes('как тебя зовут') || lower.includes('твоё имя')) {
+                reply = 'Меня зовут NeoGram Bot, я твой цифровой помощник! 🤖';
+            } else if (lower.includes('расскажи') || lower.includes('история')) {
+                reply = 'Однажды в далёкой галактике... Ладно, шучу. Расскажи что-нибудь о себе!';
+            } else if (lower.includes('создать чат') || lower.includes('группа') || lower.includes('канал')) {
+                reply = 'Чтобы создать чат, нажми на кнопку "＋" в шапке приложения!';
+            } else if (lower.includes('помощь') || lower.includes('help')) {
+                reply = 'Я могу поболтать, ответить на вопросы или просто послушать. Пиши! 💬';
+            } else if (lower.includes('пока') || lower.includes('до свидания') || lower.includes('удачи')) {
+                reply = 'Пока! Рад был пообщаться. Заходи ещё! 👋';
+            } else if (lower.includes('бот') || lower.includes('искусственный интеллект')) {
+                reply = 'Да, я бот, но стараюсь общаться как человек! 😄';
+            } else if (lower.length > 20) {
+                const responses = [
+                    'Интересно! Расскажи ещё 🤔',
+                    'Ого, это много текста! Я внимательно слушаю 👂',
+                    'Звучит увлекательно! Продолжай 😊',
+                    'Мне нравится твой стиль общения! 👍',
+                ];
+                reply = responses[Math.floor(Math.random() * responses.length)];
+            } else {
+                const generic = [
+                    'Понял! 😊', 'Да, точно!', 'Хм, интересно 🤔', 'Согласен!',
+                    'Может быть 😄', 'Круто!', 'Как здорово!', 'Я тоже так думаю 👍',
+                    'Окей, договорились!', 'Супер! 🎉'
+                ];
+                const used = history.slice(-3).map(m => m.text || '').join(' ');
+                if (used.includes('понял') || used.includes('согласен')) {
+                    reply = generic.filter(r => !['Понял! 😊', 'Согласен!'].includes(r))[Math.floor(Math.random() * (generic
+                        .length - 2))] || 'Отлично!';
+                } else {
+                    reply = generic[Math.floor(Math.random() * generic.length)];
+                }
+            }
+
+            const emojis = ['😊', '😄', '🤔', '👍', '👏', '🔥', '💯', '✨', '🎉', '💪'];
+            if (Math.random() > 0.7 && !reply.includes('😊') && !reply.includes('👍') && !reply.includes('🎉')) {
+                reply += ' ' + emojis[Math.floor(Math.random() * emojis.length)];
+            }
+            return reply;
+        }
+
+        // ========== AUTH ==========
+        function initAuth() {
+            const tabs = $$('#auth .auth-tabs button');
+            const ident = $('#auth-identifier');
+            const pass = $('#auth-password');
+            const pass2 = $('#auth-password2');
+            const submit = $('#auth-submit');
+            const error = $('#auth-error');
+            let mode = 'login';
+
+            tabs.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    tabs.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    mode = btn.dataset.tab;
+                    if (mode === 'register') {
+                        pass2.style.display = 'block';
+                        submit.textContent = 'Создать аккаунт';
+                    } else {
+                        pass2.style.display = 'none';
+                        submit.textContent = 'Войти';
+                    }
+                    error.textContent = '';
+                });
+            });
+
+            submit.addEventListener('click', () => {
+                const idv = ident.value.trim();
+                const pv = pass.value.trim();
+                const pv2 = pass2.value.trim();
+                error.textContent = '';
+
+                if (!idv || !pv) {
+                    error.textContent = 'Заполните все поля';
+                    return;
+                }
+
+                const db = getDB();
+
+                if (mode === 'register') {
+                    if (pv !== pv2) {
+                        error.textContent = 'Пароли не совпадают';
+                        return;
+                    }
+                    if (findUserByIdentifier(idv)) {
+                        error.textContent = 'Пользователь с таким идентификатором уже существует';
+                        return;
+                    }
+                    const newUser = {
+                        id: genId(),
+                        username: idv,
+                        email: idv.includes('@') ? idv : '',
+                        phone: /^\d+$/.test(idv) ? idv : '',
+                        password: pv,
+                        avatar: null,
+                        bio: 'Привет! Я в NeoGram X ✨',
+                        color: getDefaultAvatar(idv),
+                        createdAt: new Date().toISOString(),
+                        isAdmin: db.users.length === 0,
+                        online: true,
+                        isBot: false,
+                    };
+                    db.users.push(newUser);
+                    // Добавляем нового пользователя во все существующие каналы
+                    db.chats.forEach(c => {
+                        if (c.type === 'channel' && !c.participants.includes(newUser.id)) {
+                            c.participants.push(newUser.id);
+                        }
+                    });
+                    saveDB(db);
+                    STATE.currentUser = newUser;
+                    ensureBotChat(newUser.id);
+                    showMain();
+                    toastMsg('🎉 Аккаунт создан! Добро пожаловать в NeoGram X');
+                    return;
+                }
+
+                const user = findUserByIdentifier(idv);
+                if (!user) {
+                    error.textContent = 'Пользователь не найден';
+                    return;
+                }
+                if (user.password !== pv) {
+                    error.textContent = 'Неверный пароль';
+                    return;
+                }
+                STATE.currentUser = user;
+                const db2 = getDB();
+                const u = db2.users.find(u => u.id === user.id);
+                if (u) u.online = true;
+                saveDB(db2);
+                showMain();
+                toastMsg('👋 Добро пожаловать, ' + user.username);
+            });
+
+            pass.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit.click(); });
+            ident.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit.click(); });
+            pass2.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit.click(); });
+        }
+
+        function ensureBotChat(userId) {
+            const db = getDB();
+            const bot = db.users.find(u => u.id === 'neogram_bot');
+            if (!bot) return;
+            const existing = db.chats.find(c =>
+                c.type === 'personal' &&
+                c.participants.includes(userId) &&
+                c.participants.includes('neogram_bot')
+            );
+            if (!existing) {
+                const chat = {
+                    id: genId(),
+                    type: 'personal',
+                    participants: [userId, 'neogram_bot'],
+                    name: null,
+                    avatar: null,
+                    color: null,
+                    lastMsg: 'Привет! Я бот NeoGram X 🤖',
+                    lastTime: Date.now(),
+                    unread: 0,
+                    createdAt: Date.now(),
+                    creatorId: 'neogram_bot',
+                };
+                db.chats.push(chat);
+                if (!db.messages[chat.id]) db.messages[chat.id] = [];
+                db.messages[chat.id].push({
+                    id: genId(),
+                    senderId: 'neogram_bot',
+                    text: 'Привет! Я бот NeoGram X 🤖 Задай мне вопрос или просто поболтай!',
+                    time: Date.now(),
+                    reactions: [],
+                    edited: false,
+                });
+                saveDB(db);
+            }
+        }
+
+        // ========== UI HELPERS ==========
+        function showScreen(id) {
+            $$('.screen').forEach(s => {
+                s.classList.remove('active', 'slide-in', 'slide-out');
+                if (s.id === id) s.classList.add('active');
+            });
+        }
+
+        function showMain() {
+            splash.style.display = 'none';
+            auth.style.display = 'none';
+            main.classList.add('active');
+            main.style.display = 'flex';
+            chatView.classList.remove('active');
+            chatView.style.display = 'none';
+            callUI.classList.remove('active');
+            callUI.style.display = 'none';
+            profileEdit.classList.remove('active');
+            profileEdit.style.display = 'none';
+            const isAdmin = STATE.currentUser && STATE.currentUser.isAdmin;
+            $('#admin-toggle').style.display = isAdmin ? 'flex' : 'none';
+            updateProfileAvatar();
+            renderChats();
+            renderContacts();
+            renderSettings();
+            if (isAdmin) renderAdmin();
+            applyTheme();
+        }
+
+        function openChat(chatId) {
+            STATE.currentChat = chatId;
+            chatView.style.display = 'flex';
+            chatView.classList.add('active');
+            const name = getChatName(chatId);
+            const avatar = getChatAvatar(chatId);
+            const color = getChatColor(chatId);
+            $('#chat-view-name').textContent = name;
+            const avatarEl = $('#chat-view-avatar');
+            avatarEl.innerHTML = '';
+            avatarEl.style.background = color;
+            if (typeof avatar === 'string' && avatar.startsWith('http')) {
+                avatarEl.innerHTML = `<img src="${avatar}" alt="" />`;
+            } else if (avatar === '📢' || avatar === '👥') {
+                avatarEl.textContent = avatar;
+                avatarEl.style.background = 'transparent';
+                avatarEl.style.fontSize = '28px';
+            } else {
+                avatarEl.textContent = avatar || 'U';
+                avatarEl.style.background = color;
+            }
+
+            const db = getDB();
+            const chat = db.chats.find(c => c.id === chatId);
+            let status = 'онлайн';
+            if (chat.type === 'channel') {
+                status = '📢 Канал';
+            } else if (chat.type === 'group') {
+                status = `👥 ${chat.participants.length} участников`;
+            } else {
+                const partner = getChatPartner(chatId);
+                if (partner) {
+                    status = partner.online ? '🟢 онлайн' : 'был(а) недавно';
+                    if (partner.isBot) status = '🤖 Бот онлайн';
+                }
+            }
+            $('#chat-view-status').textContent = status;
+
+            const canWrite = chat.type !== 'channel' || isChatAdmin(chatId, STATE.currentUser.id);
+            const sendBtn = $('#send-btn');
+            const inputWrap = $('#msg-input');
+            if (chat.type === 'channel' && !canWrite) {
+                sendBtn.disabled = true;
+                inputWrap.placeholder = '⛔ Только администратор может писать в канале';
+            } else {
+                sendBtn.disabled = false;
+                inputWrap.placeholder = 'Сообщение...';
+            }
+
+            renderMessages(chatId);
+            markChatRead(chatId);
+        }
+
+        function closeChat() {
+            chatView.classList.remove('active');
+            chatView.style.display = 'none';
+            STATE.currentChat = null;
+            renderChats();
+        }
+
+        function toastMsg(text) {
+            toast.textContent = text;
+            toast.classList.add('show');
+            clearTimeout(toast._t);
+            toast._t = setTimeout(() => toast.classList.remove('show'), 2200);
+        }
+
+        function applyTheme() {
+            const isLight = STATE.theme === 'light';
+            document.documentElement.classList.toggle('light', isLight);
+            $('#theme-toggle').textContent = isLight ? '🌙' : '🌓';
+        }
+
+        function updateProfileAvatar() {
+            const user = STATE.currentUser;
+            if (!user) return;
+            const btn = $('#profile-avatar-btn');
+            if (user.avatar) {
+                btn.innerHTML = `<img src="${user.avatar}" alt="" />`;
+            } else {
+                btn.textContent = user.username.charAt(0).toUpperCase();
+                btn.style.background = user.color || '#6C3CE1';
+            }
+        }
+
+        function markChatRead(chatId) {
+            const db = getDB();
+            const chat = db.chats.find(c => c.id === chatId);
+            if (chat) {
+                chat.unread = 0;
+                saveDB(db);
+            }
+        }
+
+        // ========== RENDER: CHATS (with global search) ==========
+        function renderChats(filter = '') {
+            const db = getDB();
+            const container = $('#chats-list');
+            if (!STATE.currentUser) { container.innerHTML = ''; return; }
+
+            // 1) Получаем чаты пользователя
+            let userChats = db.chats.filter(c => c.participants.includes(STATE.currentUser.id));
+
+            // 2) Если фильтр не пустой, ищем также пользователей и каналы
+            let searchResults = [];
+            if (filter && filter.length > 0) {
+                const f = filter.toLowerCase().trim();
+
+                // Поиск пользователей (кроме себя и бота)
+                const allUsers = db.users.filter(u =>
+                    u.id !== STATE.currentUser.id &&
+                    u.id !== 'neogram_bot' &&
+                    (u.username.toLowerCase().includes(f) ||
+                        (u.email && u.email.toLowerCase().includes(f)) ||
+                        (u.phone && u.phone.includes(f)))
+                );
+
+                // Поиск каналов (чаты типа 'channel', не входящие в userChats? но мы покажем все каналы)
+                const allChannels = db.chats.filter(c =>
+                    c.type === 'channel' &&
+                    c.name.toLowerCase().includes(f)
+                );
+
+                // Для каждого найденного пользователя или канала проверяем, есть ли уже чат
+                allUsers.forEach(u => {
+                    const existingChat = userChats.find(c =>
+                        c.type === 'personal' &&
+                        c.participants.includes(STATE.currentUser.id) &&
+                        c.participants.includes(u.id)
+                    );
+                    if (!existingChat) {
+                        searchResults.push({
+                            type: 'user',
+                            data: u,
+                            action: 'start_chat'
+                        });
+                    } else {
+                        // уже есть чат, добавим в userChats, если его там нет (на случай, если фильтр по сообщениям)
+                        if (!userChats.find(c => c.id === existingChat.id)) {
+                            userChats.push(existingChat);
+                        }
+                    }
+                });
+
+                allChannels.forEach(ch => {
+                    // Проверяем, есть ли канал в userChats
+                    const existing = userChats.find(c => c.id === ch.id);
+                    if (!existing) {
+                        searchResults.push({
+                            type: 'channel',
+                            data: ch,
+                            action: 'subscribe'
+                        });
+                    } else {
+                        // уже есть
+                        if (!userChats.find(c => c.id === ch.id)) {
+                            userChats.push(ch);
+                        }
+                    }
+                });
+            }
+
+            // Фильтруем userChats по фильтру (по названию или по сообщениям)
+            let filteredChats = userChats;
+            if (filter) {
+                const f = filter.toLowerCase().trim();
+                filteredChats = userChats.filter(c => {
+                    const name = getChatName(c.id).toLowerCase();
+                    if (name.includes(f)) return true;
+                    const msgs = getChatMessages(c.id);
+                    return msgs.some(m => m.text && m.text.toLowerCase().includes(f));
+                });
+            }
+
+            // Сортируем чаты по времени
+            filteredChats.sort((a, b) => (b.lastTime || 0) - (a.lastTime || 0));
+
+            // Формируем HTML
+            let html = '';
+
+            // Секция чатов
+            if (filteredChats.length > 0) {
+                html += filteredChats.map(c => {
+                    const name = getChatName(c.id);
+                    let avatar = getChatAvatar(c.id);
+                    const color = getChatColor(c.id);
+                    const last = c.lastMsg || 'Новое сообщение';
+                    const time = c.lastTime ? new Date(c.lastTime).toLocaleTimeString('ru', { hour: '2-digit',
+                        minute: '2-digit' }) : '';
+                    const unread = c.unread || 0;
+                    const isOnline = c.type === 'personal' && getChatPartner(c.id)?.online;
+                    const typeIcon = c.type === 'channel' ? '📢' : c.type === 'group' ? '👥' : '';
+                    const isPersonal = c.type === 'personal';
+                    const partner = getChatPartner(c.id);
+                    const canCall = isPersonal && partner && !partner.isBot;
+
+                    let avatarHtml = '';
+                    if (typeof avatar === 'string' && avatar.startsWith('http')) {
+                        avatarHtml = `<img src="${avatar}" alt="" />`;
+                    } else if (avatar === '📢' || avatar === '👥') {
+                        avatarHtml = avatar;
+                    } else {
+                        avatarHtml = avatar || 'U';
+                    }
+
+                    return `
+                <div class="chat-item" data-chat="${c.id}">
+                  <div class="avatar" style="background:${color}">
+                    ${avatarHtml}
+                    ${isOnline ? '<div class="online-dot"></div>' : ''}
+                    ${typeIcon ? `<div class="channel-icon">${typeIcon}</div>` : ''}
+                  </div>
+                  <div class="info">
+                    <div class="name">${name} ${c.type === 'channel' ? '📢' : ''}</div>
+                    <div class="last-msg">${last}</div>
+                  </div>
+                  <div class="meta">
+                    <div class="time">${time}</div>
+                    ${unread > 0 ? `<div class="unread">${unread}</div>` : ''}
+                    ${canCall ? `<button class="call-btn" data-chat="${c.id}" title="Позвонить">📞</button>` : ''}
+                  </div>
+                </div>
+              `;
+                }).join('');
+            }
+
+            // Секция результатов поиска (пользователи и каналы, не являющиеся чатами)
+            if (searchResults.length > 0) {
+                if (html) html += `<div style="margin-top:12px;padding:0 4px;color:var(--text-muted);font-size:13px;font-weight:600;">🔍 Результаты поиска</div>`;
+                html += searchResults.map(res => {
+                    if (res.type === 'user') {
+                        const u = res.data;
+                        const avatar = u.avatar || u.username.charAt(0).toUpperCase();
+                        const color = u.color || getDefaultAvatar(u.username);
+                        let avatarHtml = u.avatar ? `<img src="${u.avatar}" alt="" />` : avatar;
+                        return `
+                  <div class="search-result-item" data-user="${u.id}">
+                    <div class="avatar" style="background:${color}">${avatarHtml}</div>
+                    <div class="info">
+                      <div class="name">${u.username}</div>
+                      <div class="sub">${u.email || u.phone || 'Пользователь NeoGram'}</div>
+                    </div>
+                    <div class="actions">
+                      <button class="start-chat-btn" data-user="${u.id}">💬 Написать</button>
+                      <button class="call-btn-small" data-user="${u.id}" title="Позвонить">📞</button>
+                    </div>
+                  </div>
+                `;
+                    } else if (res.type === 'channel') {
+                        const ch = res.data;
+                        const avatar = ch.avatar || '📢';
+                        const color = ch.color || '#6C3CE1';
+                        return `
+                  <div class="search-result-item" data-channel="${ch.id}">
+                    <div class="avatar" style="background:${color}">${avatar}</div>
+                    <div class="info">
+                      <div class="name">${ch.name}</div>
+                      <div class="sub">📢 Канал • ${ch.participants.length} участников</div>
+                    </div>
+                    <div class="actions">
+                      <button class="subscribe-btn" data-channel="${ch.id}">📢 Подписаться</button>
+                    </div>
+                  </div>
+                `;
+                    }
+                    return '';
+                }).join('');
+            }
+
+            if (!html) {
+                html = `
+              <div style="text-align:center;padding:40px 20px;color:var(--text-secondary);">
+                <div style="font-size:48px;margin-bottom:12px;">💬</div>
+                <div style="font-size:16px;font-weight:600;color:var(--text);">Ничего не найдено</div>
+                <div style="font-size:14px;margin-top:4px;">Попробуйте изменить запрос</div>
+              </div>
+            `;
+            }
+
+            container.innerHTML = html;
+
+            // Обработчики для элементов чатов
+            container.querySelectorAll('.chat-item').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    if (e.target.closest('.call-btn')) return;
+                    const chatId = el.dataset.chat;
+                    openChat(chatId);
+                });
+                let holdTimer = null;
+                el.addEventListener('pointerdown', (e) => {
+                    holdTimer = setTimeout(() => {
+                        showChatContext(e, el.dataset.chat);
+                    }, 400);
+                });
+                el.addEventListener('pointerup', () => { clearTimeout(holdTimer); });
+                el.addEventListener('pointerleave', () => { clearTimeout(holdTimer); });
+            });
+
+            container.querySelectorAll('.call-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const chatId = btn.dataset.chat;
+                    const partner = getChatPartner(chatId);
+                    if (partner && !partner.isBot) {
+                        startCall(partner.id, false);
+                    } else {
+                        toastMsg('Звонок недоступен');
+                    }
+                });
+            });
+
+            // Обработчики для результатов поиска
+            container.querySelectorAll('.start-chat-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const userId = btn.dataset.user;
+                    startChatWith(userId);
+                });
+            });
+            container.querySelectorAll('.call-btn-small').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const userId = btn.dataset.user;
+                    const user = findUser(userId);
+                    if (user && !user.isBot) {
+                        startCall(userId, false);
+                    } else {
+                        toastMsg('Звонок недоступен');
+                    }
+                });
+            });
+            container.querySelectorAll('.subscribe-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const channelId = btn.dataset.channel;
+                    subscribeToChannel(channelId);
+                });
+            });
+            container.querySelectorAll('.search-result-item').forEach(el => {
+                el.addEventListener('click', () => {
+                    const userId = el.dataset.user;
+                    const channelId = el.dataset.channel;
+                    if (userId) {
+                        startChatWith(userId);
+                    } else if (channelId) {
+                        subscribeToChannel(channelId);
+                    }
+                });
+            });
+        }
+
+        // ========== SUBSCRIBE TO CHANNEL ==========
+        function subscribeToChannel(channelId) {
+            const db = getDB();
+            const chat = db.chats.find(c => c.id === channelId);
+            if (!chat) return toastMsg('Канал не найден');
+            if (chat.type !== 'channel') return toastMsg('Это не канал');
+            if (chat.participants.includes(STATE.currentUser.id)) {
+                toastMsg('Вы уже подписаны на этот канал');
+                openChat(channelId);
+                return;
+            }
+            chat.participants.push(STATE.currentUser.id);
+            saveDB(db);
+            toastMsg('✅ Вы подписались на канал ' + chat.name);
+            renderChats();
+            // Открываем канал
+            openChat(channelId);
+        }
+
+        // ========== CHAT CONTEXT MENU (for chat list) ==========
+        function showChatContext(e, chatId) {
+            const menu = $('#chat-context');
+            const rect = e.target.getBoundingClientRect();
+            menu.style.display = 'block';
+            const touch = e.touches ? e.touches[0] : e;
+            const x = touch.clientX || touch.pageX || rect.left;
+            const y = touch.clientY || touch.pageY || rect.top;
+            menu.style.left = Math.min(x - 80, window.innerWidth - 180) + 'px';
+            menu.style.top = Math.min(y - 20, window.innerHeight - 220) + 'px';
+            menu.dataset.chat = chatId;
+
+            menu.querySelectorAll('button').forEach(btn => {
+                btn.onclick = () => {
+                    const action = btn.dataset.action;
+                    handleChatAction(action, chatId);
+                    menu.style.display = 'none';
+                };
+            });
+            setTimeout(() => {
+                document.addEventListener('pointerdown', closeChatContext, { once: true });
+            }, 10);
+        }
+
+        function closeChatContext(e) {
+            const menu = $('#chat-context');
+            if (!menu.contains(e.target)) {
+                menu.style.display = 'none';
+            }
+        }
+
+        function handleChatAction(action, chatId) {
+            const db = getDB();
+            switch (action) {
+                case 'call': {
+                    const partner = getChatPartner(chatId);
+                    if (partner && !partner.isBot) {
+                        startCall(partner.id, false);
+                    } else {
+                        toastMsg('Звонок недоступен');
+                    }
+                    break;
+                }
+                case 'delete': {
+                    if (confirm('Удалить чат и всю историю сообщений?')) {
+                        const chat = db.chats.find(c => c.id === chatId);
+                        if (chat) {
+                            db.chats = db.chats.filter(c => c.id !== chatId);
+                            delete db.messages[chatId];
+                            saveDB(db);
+                            renderChats();
+                            toastMsg('🗑️ Чат удалён');
+                            if (STATE.currentChat === chatId) closeChat();
+                        }
+                    }
+                    break;
+                }
+                case 'info': {
+                    const chat = db.chats.find(c => c.id === chatId);
+                    if (chat) {
+                        const name = getChatName(chatId);
+                        const participants = chat.participants.map(id => {
+                            const u = findUser(id);
+                            return u ? u.username : 'Unknown';
+                        }).join(', ');
+                        toastMsg(`📋 ${name}\nУчастники: ${participants}`);
+                    }
+                    break;
+                }
+            }
+        }
+
+        // ========== RENDER: MESSAGES ==========
+        function renderMessages(chatId) {
+            const container = $('#messages-container');
+            const msgs = getChatMessages(chatId);
+            const currentUser = STATE.currentUser;
+            if (!currentUser) return;
+
+            const typing = container.querySelector('#typing-indicator');
+            container.innerHTML = '';
+            if (typing) container.appendChild(typing);
+
+            if (msgs.length === 0) {
+                const empty = document.createElement('div');
+                empty.style.cssText =
+                    'text-align:center;padding:30px 20px;color:var(--text-secondary);font-size:14px;';
+                empty.textContent = '💬 Напишите первое сообщение!';
+                container.appendChild(empty);
+                return;
+            }
+
+            const fragment = document.createDocumentFragment();
+
+            msgs.forEach((msg) => {
+                const div = document.createElement('div');
+                const isOut = msg.senderId === currentUser.id;
+                div.className = `message ${isOut ? 'out' : 'in'}`;
+                div.dataset.msgId = msg.id;
+
+                let content = msg.text || '';
+                if (msg.media) {
+                    if (msg.media.type === 'image') {
+                        content += `<br/><img src="${msg.media.url}" style="max-width:100%;border-radius:8px;margin-top:4px;" />`;
+                    } else if (msg.media.type === 'voice') {
+                        content += `<br/>🎤 Голосовое сообщение`;
+                    } else if (msg.media.type === 'file') {
+                        content += `<br/>📎 ${msg.media.name}`;
+                    }
+                }
+
+                let reactionsHtml = '';
+                if (msg.reactions && msg.reactions.length > 0) {
+                    const grouped = {};
+                    msg.reactions.forEach(r => { grouped[r] = (grouped[r] || 0) + 1; });
+                    reactionsHtml = `<div class="msg-reactions">` +
+                        Object.entries(grouped).map(([emoji, count]) =>
+                            `<span data-msg="${msg.id}" data-emoji="${emoji}">${emoji} ${count}</span>`
+                        ).join('') +
+                        `</div>`;
+                }
+
+                const time = new Date(msg.time).toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' });
+                div.innerHTML = `
+              ${content}
+              <span class="msg-time">${time} ${msg.edited ? '✎' : ''}</span>
+              ${reactionsHtml}
+            `;
+
+                let holdTimer = null;
+                div.addEventListener('pointerdown', (e) => {
+                    holdTimer = setTimeout(() => {
+                        showMsgContext(e, msg.id);
+                    }, 400);
+                });
+                div.addEventListener('pointerup', () => { clearTimeout(holdTimer); });
+                div.addEventListener('pointerleave', () => { clearTimeout(holdTimer); });
+
+                fragment.appendChild(div);
+            });
+
+            const typingEl = document.createElement('div');
+            typingEl.className = 'typing-indicator';
+            typingEl.id = 'typing-indicator';
+            typingEl.innerHTML = '✍️ <span class="dots">...</span>';
+            fragment.appendChild(typingEl);
+
+            container.appendChild(fragment);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // ========== MESSAGE CONTEXT MENU ==========
+        function showMsgContext(e, msgId) {
+            const menu = $('#msg-context');
+            STATE.selectedMsgId = msgId;
+            const rect = e.target.getBoundingClientRect();
+            menu.style.display = 'block';
+            const touch = e.touches ? e.touches[0] : e;
+            const x = touch.clientX || touch.pageX || rect.left;
+            const y = touch.clientY || touch.pageY || rect.top;
+            menu.style.left = Math.min(x - 80, window.innerWidth - 180) + 'px';
+            menu.style.top = Math.min(y - 20, window.innerHeight - 220) + 'px';
+            menu.querySelectorAll('button').forEach(btn => {
+                btn.onclick = () => {
+                    const action = btn.dataset.action;
+                    handleMsgAction(action, msgId);
+                    menu.style.display = 'none';
+                };
+            });
+            setTimeout(() => {
+                document.addEventListener('pointerdown', closeContext, { once: true });
+            }, 10);
+        }
+
+        function closeContext(e) {
+            const menu = $('#msg-context');
+            if (!menu.contains(e.target)) {
+                menu.style.display = 'none';
+            }
+        }
+
+        function handleMsgAction(action, msgId) {
+            const chatId = STATE.currentChat;
+            if (!chatId) return;
+            const msgs = getChatMessages(chatId);
+            const idx = msgs.findIndex(m => m.id === msgId);
+            if (idx === -1) return;
+            const msg = msgs[idx];
+
+            switch (action) {
+                case 'react': {
+                    const emojis = ['👍', '❤️', '🔥', '😂', '😮', '😢', '😡', '👏', '💯'];
+                    const emoji = emojis[Math.floor(Math.random() * emojis.length)];
+                    if (!msg.reactions) msg.reactions = [];
+                    msg.reactions.push(emoji);
+                    setChatMessages(chatId, msgs);
+                    renderMessages(chatId);
+                    toastMsg(`Реакция ${emoji}`);
+                    break;
+                }
+                case 'edit': {
+                    const newText = prompt('Редактировать сообщение:', msg.text);
+                    if (newText !== null && newText.trim()) {
+                        msg.text = newText.trim();
+                        msg.edited = true;
+                        setChatMessages(chatId, msgs);
+                        renderMessages(chatId);
+                        toastMsg('✏️ Сообщение отредактировано');
+                    }
+                    break;
+                }
+                case 'delete-self': {
+                    msgs.splice(idx, 1);
+                    setChatMessages(chatId, msgs);
+                    renderMessages(chatId);
+                    toastMsg('🗑️ Сообщение удалено');
+                    break;
+                }
+                case 'delete-all': {
+                    if (confirm('Удалить это сообщение у всех участников?')) {
+                        msgs.splice(idx, 1);
+                        setChatMessages(chatId, msgs);
+                        renderMessages(chatId);
+                        toastMsg('🔥 Сообщение удалено у всех');
+                    }
+                    break;
+                }
+            }
+        }
+
+        // ========== SEND MESSAGE ==========
+        function sendMessage(text, media = null) {
+            const chatId = STATE.currentChat;
+            if (!chatId) return;
+            if (!text && !media) return;
+
+            const db = getDB();
+            const chat = db.chats.find(c => c.id === chatId);
+            if (!chat) return;
+
+            if (chat.type === 'channel' && !isChatAdmin(chatId, STATE.currentUser.id)) {
+                toastMsg('⛔ Только администратор может писать в канале');
+                return;
+            }
+
+            const msg = {
+                id: genId(),
+                senderId: STATE.currentUser.id,
+                text: text || '',
+                media: media,
+                time: Date.now(),
+                reactions: [],
+                edited: false,
+            };
+            addMessage(chatId, msg);
+            renderMessages(chatId);
+
+            if (chat.type === 'personal') {
+                const partner = getChatPartner(chatId);
+                if (partner && partner.isBot) {
+                    const typing = $('#typing-indicator');
+                    typing.style.display = 'block';
+                    const container = $('#messages-container');
+                    container.scrollTop = container.scrollHeight;
+
+                    const history = getChatMessages(chatId).slice(-6).filter(m => m.senderId !== STATE.currentUser.id);
+                    const replyText = getBotReply(chatId, text, history);
+
+                    setTimeout(() => {
+                        typing.style.display = 'none';
+                        const replyMsg = {
+                            id: genId(),
+                            senderId: partner.id,
+                            text: replyText,
+                            media: null,
+                            time: Date.now(),
+                            reactions: [],
+                            edited: false,
+                        };
+                        addMessage(chatId, replyMsg);
+                        renderMessages(chatId);
+                        if (STATE.currentChat !== chatId) {
+                            const c = db.chats.find(c => c.id === chatId);
+                            if (c) c.unread = (c.unread || 0) + 1;
+                            saveDB(db);
+                        }
+                        renderChats();
+                    }, 800 + Math.random() * 1200);
+                }
+            }
+        }
+
+        // ========== RENDER: CONTACTS ==========
+        function renderContacts(filter = '') {
+            const db = getDB();
+            const container = $('#contacts-list');
+            if (!STATE.currentUser) { container.innerHTML = ''; return; }
+
+            let contacts = db.users.filter(u => u.id !== STATE.currentUser.id && u.id !== 'neogram_bot');
+
+            if (filter) {
+                const f = filter.toLowerCase();
+                contacts = contacts.filter(u => u.username.toLowerCase().includes(f));
+            }
+
+            if (contacts.length === 0) {
+                container.innerHTML = `
+              <div style="text-align:center;padding:40px 20px;color:var(--text-secondary);">
+                <div style="font-size:48px;margin-bottom:12px;">👤</div>
+                <div style="font-size:16px;font-weight:600;color:var(--text);">Нет контактов</div>
+                <div style="font-size:14px;margin-top:4px;">Пригласите друзей или используйте поиск</div>
+              </div>
+            `;
+                return;
+            }
+
+            container.innerHTML = contacts.map(u => {
+                const avatar = u.avatar || u.username.charAt(0).toUpperCase();
+                const color = u.color || getDefaultAvatar(u.username);
+                let avatarHtml = '';
+                if (u.avatar) {
+                    avatarHtml = `<img src="${u.avatar}" alt="" />`;
+                } else {
+                    avatarHtml = avatar;
+                }
+                return `
+              <div class="contact-item" data-user="${u.id}">
+                <div class="avatar" style="background:${color}">${avatarHtml}</div>
+                <div class="info">
+                  <div class="name">${u.username} ${u.isAdmin ? '🛡️' : ''}</div>
+                  <div class="status">${u.online ? '🟢 онлайн' : '📱 в сети'}</div>
+                </div>
+                <div class="actions">
+                  <button class="chat-btn" data-user="${u.id}" title="Написать">💬</button>
+                  <button class="call-btn-contact" data-user="${u.id}" title="Позвонить">📞</button>
+                </div>
+              </div>
+            `;
+            }).join('');
+
+            container.querySelectorAll('.contact-item .chat-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const userId = btn.dataset.user;
+                    startChatWith(userId);
+                });
+            });
+
+            container.querySelectorAll('.contact-item .call-btn-contact').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const userId = btn.dataset.user;
+                    const user = findUser(userId);
+                    if (user && !user.isBot) {
+                        startCall(userId, false);
+                    } else {
+                        toastMsg('Звонок недоступен');
+                    }
+                });
+            });
+
+            container.querySelectorAll('.contact-item').forEach(el => {
+                el.addEventListener('click', () => {
+                    const userId = el.dataset.user;
+                    startChatWith(userId);
+                });
+            });
+        }
+
+        function startChatWith(userId) {
+            const db = getDB();
+            const user = findUser(userId);
+            if (!user) return toastMsg('Пользователь не найден');
+
+            let chat = db.chats.find(c =>
+                c.type === 'personal' &&
+                c.participants.includes(STATE.currentUser.id) &&
+                c.participants.includes(userId)
+            );
+
+            if (!chat) {
+                chat = {
+                    id: genId(),
+                    type: 'personal',
+                    participants: [STATE.currentUser.id, userId],
+                    name: null,
+                    avatar: null,
+                    color: null,
+                    lastMsg: 'Начните общение',
+                    lastTime: Date.now(),
+                    unread: 0,
+                    createdAt: Date.now(),
+                    creatorId: STATE.currentUser.id,
+                };
+                db.chats.push(chat);
+                saveDB(db);
+            }
+
+            openChat(chat.id);
+        }
+
+        // ========== RENDER: SETTINGS ==========
+        function renderSettings() {
+            const container = $('#settings-list');
+            const user = STATE.currentUser;
+            if (!user) { container.innerHTML = ''; return; }
+
+            const isLight = STATE.theme === 'light';
+
+            container.innerHTML = `
+            <div class="settings-group">
+              <div class="group-title">Профиль</div>
+              <div class="settings-item" id="settings-profile">
+                <div class="left"><span class="icon">👤</span><span class="label">Редактировать профиль</span></div>
+                <div class="right">➜</div>
+              </div>
+              <div class="settings-item">
+                <div class="left"><span class="icon">🆔</span><span class="label">ID</span></div>
+                <div class="right">${user.id}</div>
+              </div>
+            </div>
+            <div class="settings-group">
+              <div class="group-title">Внешний вид</div>
+              <div class="settings-item">
+                <div class="left"><span class="icon">🌓</span><span class="label">Тёмная тема</span></div>
+                <div class="toggle ${isLight ? '' : 'on'}" id="theme-toggle-settings">
+                  <div class="thumb"></div>
+                </div>
+              </div>
+            </div>
+            <div class="settings-group">
+              <div class="group-title">Безопасность</div>
+              <div class="settings-item">
+                <div class="left"><span class="icon">🔒</span><span class="label">Сквозное шифрование</span></div>
+                <div class="right">✅ Включено</div>
+              </div>
+            </div>
+            <div class="settings-group">
+              <div class="group-title">Аккаунт</div>
+              <div class="settings-item" id="settings-logout">
+                <div class="left"><span class="icon">🚪</span><span class="label" style="color:#f87171;">Выйти</span></div>
+                <div class="right">➜</div>
+              </div>
+            </div>
+            <div style="text-align:center;padding:16px;color:var(--text-muted);font-size:12px;">
+              NeoGram X v1.0 • ${user.isAdmin ? '🛡️ Администратор' : 'Пользователь'}
+            </div>
+          `;
+
+            container.querySelector('#settings-profile').addEventListener('click', () => {
+                openProfileEdit();
+            });
+
+            const themeToggle = container.querySelector('#theme-toggle-settings');
+            themeToggle.addEventListener('click', () => {
+                STATE.theme = STATE.theme === 'dark' ? 'light' : 'dark';
+                applyTheme();
+                renderSettings();
+                toastMsg(STATE.theme === 'dark' ? '🌙 Тёмная тема' : '☀️ Светлая тема');
+            });
+
+            container.querySelector('#settings-logout').addEventListener('click', () => {
+                if (confirm('Выйти из аккаунта?')) {
+                    const db = getDB();
+                    const u = db.users.find(u => u.id === STATE.currentUser.id);
+                    if (u) u.online = false;
+                    saveDB(db);
+                    STATE.currentUser = null;
+                    STATE.currentChat = null;
+                    main.classList.remove('active');
+                    main.style.display = 'none';
+                    auth.style.display = 'flex';
+                    auth.classList.add('active');
+                    closeChat();
+                    toastMsg('👋 До свидания!');
+                }
+            });
+        }
+
+        // ========== PROFILE EDIT ==========
+        function openProfileEdit() {
+            const user = STATE.currentUser;
+            if (!user) return;
+            profileEdit.style.display = 'flex';
+            profileEdit.classList.add('active');
+
+            const preview = $('#profile-avatar-preview');
+            if (user.avatar) {
+                preview.innerHTML = `<img src="${user.avatar}" alt="" />`;
+            } else {
+                preview.textContent = user.username.charAt(0).toUpperCase();
+                preview.style.background = user.color || '#6C3CE1';
+            }
+
+            $('#profile-username').value = user.username || '';
+            $('#profile-id').value = user.id || '';
+            $('#profile-bio').value = user.bio || '';
+            $('#profile-email').value = user.email || '';
+
+            preview.onclick = () => {
+                $('#avatar-file-input').click();
+            };
+            $('#avatar-file-input').onchange = (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const dataUrl = ev.target.result;
+                        user.avatar = dataUrl;
+                        saveDB(getDB());
+                        preview.innerHTML = `<img src="${dataUrl}" alt="" />`;
+                        updateProfileAvatar();
+                        toastMsg('🖼️ Аватар обновлён');
+                    };
+                    reader.readAsDataURL(file);
+                }
+            };
+
+            $('#profile-back').onclick = () => {
+                profileEdit.classList.remove('active');
+                profileEdit.style.display = 'none';
+                renderSettings();
+                renderChats();
+            };
+            $('#profile-save-top').onclick = saveProfile;
+            $('#profile-save-btn').onclick = saveProfile;
+        }
+
+        function saveProfile() {
+            const user = STATE.currentUser;
+            if (!user) return;
+            const username = $('#profile-username').value.trim();
+            const bio = $('#profile-bio').value.trim();
+            const email = $('#profile-email').value.trim();
+
+            if (!username) {
+                toastMsg('⚠️ Имя не может быть пустым');
+                return;
+            }
+
+            user.username = username;
+            user.bio = bio || 'Привет! Я в NeoGram X ✨';
+            user.email = email || '';
+
+            const db = getDB();
+            const idx = db.users.findIndex(u => u.id === user.id);
+            if (idx !== -1) db.users[idx] = user;
+            saveDB(db);
+            updateProfileAvatar();
+            toastMsg('✅ Профиль сохранён');
+            profileEdit.classList.remove('active');
+            profileEdit.style.display = 'none';
+            renderSettings();
+            renderChats();
+        }
+
+        // ========== RENDER: ADMIN ==========
+        function renderAdmin() {
+            const db = getDB();
+            const users = db.users || [];
+            const chats = db.chats || [];
+            let totalMsgs = 0;
+            Object.values(db.messages || {}).forEach(msgs => { totalMsgs += msgs.length; });
+
+            $('#stat-users').textContent = users.length;
+            $('#stat-chats').textContent = chats.length;
+            $('#stat-msgs').textContent = totalMsgs;
+            $('#stat-reports').textContent = (db.reports || []).length;
+
+            const container = $('#admin-list');
+            container.innerHTML = users.map(u => `
+            <div class="admin-item">
+              <div class="info">
+                <div class="name">${u.username} ${u.isAdmin ? '🛡️' : ''} ${u.isBot ? '🤖' : ''}</div>
+                <div class="sub">${u.email || u.phone || 'нет контакта'} • ${u.id}</div>
+              </div>
+              <div class="actions">
+                ${!u.isAdmin && !u.isBot ? `<button class="warn" data-user="${u.id}" data-action="warn">⚠️</button>` : ''}
+                ${!u.isAdmin && !u.isBot ? `<button class="ban" data-user="${u.id}" data-action="ban">🚫</button>` : ''}
+              </div>
+            </div>
+          `).join('');
+
+            container.querySelectorAll('.admin-item .actions button').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const userId = btn.dataset.user;
+                    const action = btn.dataset.action;
+                    if (action === 'ban') {
+                        if (confirm('Забанить этого пользователя?')) {
+                            const db2 = getDB();
+                            db2.users = db2.users.filter(u => u.id !== userId);
+                            db2.chats = db2.chats.filter(c => !c.participants.includes(userId));
+                            saveDB(db2);
+                            renderAdmin();
+                            renderChats();
+                            toastMsg('🚫 Пользователь забанен');
+                        }
+                    }
+                    if (action === 'warn') {
+                        toastMsg('⚠️ Предупреждение отправлено');
+                    }
+                });
+            });
+        }
+
+        // ========== CALLS ==========
+        function startCall(contactId, video = false) {
+            if (STATE.isCallActive) return;
+            const user = findUser(contactId);
+            if (!user) return toastMsg('Контакт не найден');
+
+            STATE.isCallActive = true;
+            callUI.style.display = 'flex';
+            callUI.classList.add('active');
+
+            const avatarEl = $('#call-avatar');
+            if (user.avatar) {
+                avatarEl.innerHTML = `<img src="${user.avatar}" alt="" />`;
+            } else {
+                avatarEl.textContent = user.username.charAt(0).toUpperCase();
+                avatarEl.style.background = user.color || '#6C3CE1';
+            }
+            $('#call-name').textContent = user.username;
+            $('#call-status').textContent = video ? '📹 Видеозвонок...' : '📞 Соединение...';
+            $('#call-timer').textContent = '00:00';
+            STATE.callSeconds = 0;
+
+            setTimeout(() => {
+                $('#call-status').textContent = video ? '📹 В эфире' : '📞 В эфире';
+                STATE.callTimer = setInterval(() => {
+                    STATE.callSeconds++;
+                    const m = String(Math.floor(STATE.callSeconds / 60)).padStart(2, '0');
+                    const s = String(STATE.callSeconds % 60).padStart(2, '0');
+                    $('#call-timer').textContent = `${m}:${s}`;
+                }, 1000);
+            }, 1200);
+
+            $('#call-end-btn').onclick = endCall;
+            $('#call-mute-btn').onclick = () => {
+                const btn = $('#call-mute-btn');
+                btn.classList.toggle('active');
+                btn.textContent = btn.classList.contains('active') ? '🔇' : '🎤';
+                toastMsg(btn.classList.contains('active') ? '🔇 Микрофон выключен' : '🎤 Микрофон включён');
+            };
+            $('#call-video-btn').onclick = () => {
+                const btn = $('#call-video-btn');
+                btn.classList.toggle('active');
+                btn.textContent = btn.classList.contains('active') ? '📹' : '📹';
+                toastMsg(btn.classList.contains('active') ? '📹 Видео включено' : '📹 Видео выключено');
+            };
+        }
+
+        function endCall() {
+            clearInterval(STATE.callTimer);
+            STATE.isCallActive = false;
+            callUI.classList.remove('active');
+            callUI.style.display = 'none';
+            toastMsg('📴 Звонок завершён');
+            renderChats();
+        }
+
+        // ========== CREATE GROUP / CHANNEL ==========
+        function openNewChatModal() {
+            modal.classList.add('active');
+            const db = getDB();
+            const contacts = db.users.filter(u => u.id !== STATE.currentUser.id && u.id !== 'neogram_bot');
+            const container = $('#modal-contact-select');
+            container.innerHTML = contacts.map(u => `
+            <span class="pill" data-user="${u.id}">${u.username}</span>
+          `).join('');
+            container.querySelectorAll('.pill').forEach(p => p.classList.add('selected'));
+            container.querySelectorAll('.pill').forEach(p => {
+                p.addEventListener('click', () => {
+                    p.classList.toggle('selected');
+                });
+            });
+            const typeSelect = $('#modal-chat-type');
+            typeSelect.value = 'group';
+            $('#modal-channel-desc-field').style.display = 'none';
+            typeSelect.onchange = () => {
+                const val = typeSelect.value;
+                $('#modal-channel-desc-field').style.display = val === 'channel' ? 'block' : 'none';
+                if (val === 'channel') {
+                    $('#modal-participants-field').style.display = 'none';
+                } else {
+                    $('#modal-participants-field').style.display = 'block';
+                }
+            };
+            typeSelect.dispatchEvent(new Event('change'));
+
+            $('#modal-cancel').onclick = () => {
+                modal.classList.remove('active');
+            };
+            $('#modal-create').onclick = () => {
+                const type = $('#modal-chat-type').value;
+                const name = $('#modal-chat-name').value.trim();
+                if (!name) {
+                    toastMsg('⚠️ Введите название');
+                    return;
+                }
+                const selectedPills = container.querySelectorAll('.pill.selected');
+                const participantIds = Array.from(selectedPills).map(p => p.dataset.user);
+                if (!participantIds.includes(STATE.currentUser.id)) {
+                    participantIds.push(STATE.currentUser.id);
+                }
+
+                if (type === 'group') {
+                    if (participantIds.length < 2) {
+                        toastMsg('⚠️ Выберите хотя бы одного участника');
+                        return;
+                    }
+                    createGroupChat(name, participantIds);
+                } else {
+                    const desc = $('#modal-channel-desc').value.trim();
+                    createChannel(name, desc, participantIds);
+                }
+                modal.classList.remove('active');
+                toastMsg(`✅ ${type === 'group' ? 'Группа' : 'Канал'} "${name}" создан!`);
+                renderChats();
+                switchTab('chats');
+            };
+        }
+
+        function createGroupChat(name, participantIds) {
+            const db = getDB();
+            const chat = {
+                id: genId(),
+                type: 'group',
+                name: name,
+                participants: participantIds,
+                avatar: '👥',
+                color: getDefaultAvatar(name),
+                lastMsg: 'Группа создана',
+                lastTime: Date.now(),
+                unread: 0,
+                createdAt: Date.now(),
+                creatorId: STATE.currentUser.id,
+            };
+            db.chats.push(chat);
+            if (!db.messages[chat.id]) db.messages[chat.id] = [];
+            db.messages[chat.id].push({
+                id: genId(),
+                senderId: STATE.currentUser.id,
+                text: `👥 Группа "${name}" создана!`,
+                time: Date.now(),
+                reactions: [],
+                edited: false,
+            });
+            saveDB(db);
+        }
+
+        function createChannel(name, description, participantIds) {
+            const db = getDB();
+            // Все существующие пользователи (включая будущих - они добавятся при регистрации)
+            const allUsers = db.users.map(u => u.id);
+            const chat = {
+                id: genId(),
+                type: 'channel',
+                name: name,
+                description: description || '',
+                participants: allUsers,
+                avatar: '📢',
+                color: getDefaultAvatar(name),
+                lastMsg: `📢 Канал "${name}" создан`,
+                lastTime: Date.now(),
+                unread: 0,
+                createdAt: Date.now(),
+                creatorId: STATE.currentUser.id,
+            };
+            db.chats.push(chat);
+            if (!db.messages[chat.id]) db.messages[chat.id] = [];
+            db.messages[chat.id].push({
+                id: genId(),
+                senderId: STATE.currentUser.id,
+                text: `📢 Канал "${name}" создан! ${description ? '\n' + description : ''}`,
+                time: Date.now(),
+                reactions: [],
+                edited: false,
+            });
+            saveDB(db);
+        }
+
+        // ========== THEME TOGGLE ==========
+        $('#theme-toggle').addEventListener('click', () => {
+            STATE.theme = STATE.theme === 'dark' ? 'light' : 'dark';
+            applyTheme();
+            renderSettings();
+            toastMsg(STATE.theme === 'dark' ? '🌙 Тёмная тема' : '☀️ Светлая тема');
+        });
+
+        // ========== ADMIN TOGGLE ==========
+        $('#admin-toggle').addEventListener('click', () => {
+            const isAdmin = STATE.currentUser && STATE.currentUser.isAdmin;
+            if (!isAdmin) return toastMsg('⛔ Доступ запрещён');
+            const pane = $('#tab-admin');
+            const isActive = pane.classList.contains('active');
+            if (isActive) {
+                pane.classList.remove('active');
+                switchTab('chats');
+            } else {
+                $$('.tab-pane').forEach(p => p.classList.remove('active'));
+                pane.classList.add('active');
+                renderAdmin();
+                $$('.tab-btn').forEach(b => b.classList.remove('active'));
+            }
+        });
+
+        $('#admin-close').addEventListener('click', () => {
+            $('#tab-admin').classList.remove('active');
+            switchTab('chats');
+        });
+
+        // ========== NEW CHAT BUTTON ==========
+        $('#new-chat-btn').addEventListener('click', openNewChatModal);
+
+        // ========== TAB SWITCHING ==========
+        function switchTab(tab) {
+            STATE.currentTab = tab;
+            $$('.tab-pane').forEach(p => p.classList.remove('active'));
+            const target = document.getElementById(`tab-${tab}`);
+            if (target) target.classList.add('active');
+
+            $$('.tab-btn').forEach(b => {
+                b.classList.toggle('active', b.dataset.tab === tab);
+            });
+
+            if (tab === 'chats') renderChats();
+            if (tab === 'contacts') renderContacts();
+            if (tab === 'settings') renderSettings();
+            if (tab === 'admin' && STATE.currentUser?.isAdmin) renderAdmin();
+        }
+
+        $$('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tab = btn.dataset.tab;
+                if (tab === 'admin') return;
+                switchTab(tab);
+            });
+        });
+
+        // ========== CHAT VIEW EVENTS ==========
+        $('#chat-back').addEventListener('click', closeChat);
+
+        $('#send-btn').addEventListener('click', () => {
+            const input = $('#msg-input');
+            const text = input.value.trim();
+            if (text) {
+                sendMessage(text);
+                input.value = '';
+                input.style.height = 'auto';
+            }
+        });
+
+        $('#msg-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                $('#send-btn').click();
+            }
+        });
+
+        $('#msg-input').addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+        });
+
+        $('#emoji-btn').addEventListener('click', () => {
+            const panel = $('#emoji-panel');
+            panel.style.display = panel.style.display === 'none' ? 'flex' : 'none';
+        });
+        $('#emoji-panel').addEventListener('click', (e) => {
+            if (e.target.tagName === 'SPAN') {
+                const input = $('#msg-input');
+                input.value += e.target.textContent;
+                input.focus();
+                input.dispatchEvent(new Event('input'));
+            }
+        });
+
+        $('#attach-btn').addEventListener('click', () => {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/*,.mp3,.mp4,.pdf,.doc,.docx,.txt';
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    if (file.type.startsWith('image/')) {
+                        const reader = new FileReader();
+                        reader.onload = (ev) => {
+                            sendMessage('📷 Фото', { type: 'image', url: ev.target.result });
+                        };
+                        reader.readAsDataURL(file);
+                    } else {
+                        sendMessage(`📎 ${file.name}`, { type: 'file', name: file.name });
+                    }
+                    toastMsg(`📎 Файл прикреплён: ${file.name}`);
+                }
+            };
+            input.click();
+        });
+
+        $('#chat-call-btn').addEventListener('click', () => {
+            const chatId = STATE.currentChat;
+            if (!chatId) return;
+            const partner = getChatPartner(chatId);
+            if (!partner) return toastMsg('Не удалось определить контакт');
+            if (partner.isBot) return toastMsg('🤖 С ботом нельзя позвонить');
+            startCall(partner.id, false);
+        });
+
+        $('#call-test-btn').addEventListener('click', () => {
+            const db = getDB();
+            const contacts = db.users.filter(u => u.id !== STATE.currentUser.id && u.id !== 'neogram_bot');
+            if (contacts.length === 0) {
+                toastMsg('Нет контактов для звонка');
+                return;
+            }
+            startCall(contacts[0].id, true);
+        });
+
+        // ========== SEARCH ==========
+        $('#chat-search').addEventListener('input', (e) => {
+            renderChats(e.target.value);
+        });
+        $('#contact-search').addEventListener('input', (e) => {
+            renderContacts(e.target.value);
+        });
+
+        // ========== INIT ==========
+        function init() {
+            initBot();
+
+            const db = getDB();
+            if (db.users.length === 0) {
+                const admin = {
+                    id: genId(),
+                    username: 'Admin',
+                    email: 'admin@neogram.com',
+                    phone: '',
+                    password: 'admin123',
+                    avatar: null,
+                    bio: 'Администратор NeoGram X 🛡️',
+                    color: '#6C3CE1',
+                    createdAt: new Date().toISOString(),
+                    isAdmin: true,
+                    online: true,
+                    isBot: false,
+                };
+                db.users.push(admin);
+                saveDB(db);
+            }
+
+            setTimeout(() => {
+                splash.classList.remove('active');
+                splash.style.display = 'none';
+                auth.style.display = 'flex';
+                auth.classList.add('active');
+            }, 1200);
+
+            initAuth();
+
+            document.addEventListener('pointerdown', (e) => {
+                const menu = $('#msg-context');
+                if (!menu.contains(e.target)) {
+                    menu.style.display = 'none';
+                }
+                const chatMenu = $('#chat-context');
+                if (!chatMenu.contains(e.target)) {
+                    chatMenu.style.display = 'none';
+                }
+            });
+        }
+
+        window.__neogram = {
+            STATE,
+            getDB,
+            saveDB,
+            sendMessage,
+            startCall,
+            endCall,
+            renderChats,
+            renderContacts,
+            renderSettings,
+            renderAdmin,
+            openChat,
+            closeChat,
+            toastMsg,
+            createGroupChat,
+            createChannel,
+            openNewChatModal,
+            subscribeToChannel,
+        };
+
+        init();
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('data:application/javascript,' + encodeURIComponent(`
+            self.addEventListener('install', e => e.waitUntil(skipWaiting()));
+            self.addEventListener('activate', e => e.waitUntil(clients.claim()));
+            self.addEventListener('fetch', e => e.respondWith(fetch(e.request)));
+          `)).catch(() => {});
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (chatView.classList.contains('active')) closeChat();
+                if (callUI.classList.contains('active')) endCall();
+                if (profileEdit.classList.contains('active')) {
+                    profileEdit.classList.remove('active');
+                    profileEdit.style.display = 'none';
+                }
+                const menu = $('#msg-context');
+                menu.style.display = 'none';
+                const chatMenu = $('#chat-context');
+                chatMenu.style.display = 'none';
+                if (modal.classList.contains('active')) {
+                    modal.classList.remove('active');
+                }
+            }
+        });
+
+        console.log('✦ NeoGram X — мессенджер запущен!');
+        console.log('📱 Поиск работает по пользователям и каналам');
+        console.log('🛡️ Админ: Admin / admin123');
+        console.log('🤖 Бот NeoGram X готов к общению!');
+        console.log('📞 Звонки доступны всем пользователям (кроме бота)');
+        console.log('🔍 Введите имя в поиске, чтобы найти любого зарегистрированного пользователя или канал');
+    </script>
+</body>
+</html>
